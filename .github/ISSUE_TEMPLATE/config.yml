@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A Mac app draws wrongly or misses a Metal feature
+    url: https://github.com/steelbrain/reims-vgpu/issues
+    about: The Metal-to-Vulkan translation comes from reims-vgpu. If the same problem happens there on its own, report it there. Open an issue here when it is WSML's own window, setup or runtime.
+  - name: Security vulnerability
+    url: https://github.com/acebmxer/WSM-Linux/security
+    about: Report privately through the Security tab, not as a public issue.

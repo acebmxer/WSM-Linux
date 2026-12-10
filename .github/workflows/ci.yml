@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (Arch Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # The same container the release is built in. The test program is built, not run: it
+      # needs /dev/kvm, a Vulkan GPU and a Wayland session.
+      - name: Build all targets in an Arch Linux container
+        run: docker run --rm -v "$PWD:/src:ro" archlinux:latest bash /src/packaging/ci/build-check-arch.sh
+
+  scripts:
+    name: Shell scripts and manager UI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # The three scripts under src/wsm-guest/agent run in zsh inside macOS, which
+      # ShellCheck cannot read, so they are not listed.
+      - name: ShellCheck
+        run: |
+          shellcheck --severity=error \
+            packaging/*.sh packaging/ci/*.sh packaging/aur/*.sh \
+            src/wsm-guest-agent/install-in-guest.sh \
+            src/wsm-guest/provision/wsm-offline-setup.sh
+
+      - name: Manager UI scripts parse
+        run: |
+          for f in src/wsm-manager/*.js; do node --check "$f"; done

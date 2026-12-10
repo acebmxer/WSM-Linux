@@ -2,6 +2,14 @@
 <h1 align="center">WSML</h1>
 <p align="center"><strong>Subsystem for macOS on Linux</strong><br>Run macOS applications in individual native Wayland windows — built for Linux, Hyprland &amp; Omarchy.</p>
 <p align="center"><img src="assets/branding/release-badge.svg" alt="Release 0.3.1 AppImage"> <img src="assets/branding/platform-badge.svg" alt="Linux Wayland x86_64"> <img src="assets/branding/runtime-badge.svg" alt="macOS Tahoe"></p>
+<p align="center">
+  <a href="https://github.com/acebmxer/WSM-Linux/actions/workflows/ci.yml"><img src="https://github.com/acebmxer/WSM-Linux/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0"></a>
+  <a href="https://github.com/acebmxer/WSM-Linux/commits"><img src="https://img.shields.io/github/last-commit/acebmxer/WSM-Linux" alt="Last commit"></a>
+  <a href="https://github.com/acebmxer/WSM-Linux/issues"><img src="https://img.shields.io/github/issues/acebmxer/WSM-Linux" alt="Issues"></a>
+  <a href="https://github.com/acebmxer/WSM-Linux/stargazers"><img src="https://img.shields.io/github/stars/acebmxer/WSM-Linux" alt="Stars"></a>
+  <a href="https://github.com/acebmxer/WSM-Linux/forks"><img src="https://img.shields.io/github/forks/acebmxer/WSM-Linux" alt="Forks"></a>
+</p>
 
 **WSML** brings macOS applications directly onto your Linux Wayland desktop. Inspired by the seamless application model of WSM/WSL, WSML manages a headless KVM-virtualized macOS Tahoe runtime with **Metal-over-Vulkan GPU acceleration (`reims-vgpu`)** and streams each macOS application into its own rootless Wayland + Vulkan surface alongside your native Linux windows.
 
@@ -216,6 +224,10 @@ bash packaging/build-appimage.sh
 ## Acknowledgments
 
 WSML builds on the original [WSM](https://github.com/mxhm11cr/WSM) architecture and upstream open-source work from [reims-vgpu](https://github.com/steelbrain/reims-vgpu), [QEMU](https://www.qemu.org/), [OpenCore](https://github.com/acidanthera/OpenCorePkg), and [EDK2](https://github.com/tianocore/edk2). macOS, Safari, Metal, and related marks are trademarks of Apple Inc.; Linux is a registered trademark of Linus Torvalds. WSML is an independent open-source project and is not affiliated with Apple Inc.
+
+## Contributing
+
+Bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for the checks CI runs and the `dev` branch workflow, [SECURITY.md](SECURITY.md) for reporting a vulnerability privately, and [CHANGELOG.md](CHANGELOG.md) for what changed in each release. CI (`.github/workflows/ci.yml`) builds every target in a clean Arch Linux container and ShellChecks the scripts on each push; GitHub's CodeQL scans the C++ and JavaScript weekly and on pull requests. The test program is built there but run only on a machine with KVM and a Vulkan GPU.
 
 ## License
 
