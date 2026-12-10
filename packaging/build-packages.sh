@@ -3,6 +3,8 @@
 #   packaging/build-packages.sh <version> <path to WSML-x86_64.AppImage> [output dir (default dist)]
 # Writes <out>/wsml-<version>-1.x86_64.rpm and <out>/wsml_<version>-1_amd64.deb. Needs rpmbuild and
 # dpkg-deb (Fedora: dnf install rpm-build dpkg). The AppImage is copied, never run or unpacked.
+# A beta is given as <version>~beta.<n> (e.g. 0.4.0~beta.1): dnf and apt sort it below the release
+# <version>, so the release replaces it. Its file names use "-beta.<n>" instead of the "~".
 # The release workflow runs this through packaging/ci/build-packages-fedora.sh.
 set -euo pipefail
 
@@ -14,7 +16,8 @@ MIN_GLIBC="2.43"
 VERSION="${1:?version, e.g. 0.3.2}"
 APPIMAGE="${2:?path to WSML-x86_64.AppImage}"
 OUT="${3:-dist}"
-[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "bad version: $VERSION" >&2; exit 2; }
+[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*(~beta\.[0-9]+)?$ ]] || { echo "bad version: $VERSION" >&2; exit 2; }
+FILE_VERSION="${VERSION/\~/-}"
 [[ -f "$APPIMAGE" ]] || { echo "no such file: $APPIMAGE" >&2; exit 2; }
 for tool in rpmbuild dpkg-deb; do
     command -v "$tool" >/dev/null || { echo "$tool is required (Fedora: dnf install rpm-build dpkg)" >&2; exit 2; }
@@ -80,7 +83,7 @@ rpmbuild -bb --quiet "$WORK/wsml.spec" \
     --define "_topdir $WORK/rpmbuild" \
     --define "stage $RPM_STAGE" \
     --define "_rpmdir $OUT" \
-    --define "_rpmfilename %%{NAME}-%%{VERSION}-%%{RELEASE}.%%{ARCH}.rpm"
+    --define "_rpmfilename wsml-${FILE_VERSION}-1.x86_64.rpm"
 
 # ---- .deb ----
 DEB_STAGE="$WORK/deb-stage"
@@ -110,6 +113,6 @@ Description: Subsystem for macOS on Linux: run Mac apps in their own Wayland win
  entry and an icon.
 CONTROL
 # The AppImage is already compressed; xz level 1 keeps the build fast without growing the file.
-dpkg-deb --root-owner-group -Zxz -z1 --build "$DEB_STAGE" "$OUT/wsml_${VERSION}-1_amd64.deb"
+dpkg-deb --root-owner-group -Zxz -z1 --build "$DEB_STAGE" "$OUT/wsml_${FILE_VERSION}-1_amd64.deb"
 
-ls -l "$OUT/wsml-${VERSION}-1.x86_64.rpm" "$OUT/wsml_${VERSION}-1_amd64.deb"
+ls -l "$OUT/wsml-${FILE_VERSION}-1.x86_64.rpm" "$OUT/wsml_${FILE_VERSION}-1_amd64.deb"

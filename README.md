@@ -88,6 +88,8 @@ The `.rpm` and `.deb` hold the same AppImage, placed at `/opt/wsml` with a `wsml
 
 Releases are built by GitHub Actions (`.github/workflows/release.yml`) whenever a `v*` tag is pushed: the workflow builds the AppImage in a clean Arch container (`packaging/ci/build-appimage-arch.sh`), attaches it with its SHA-256 to the GitHub release, builds the `.rpm` and `.deb` from it (`packaging/build-packages.sh`) and attaches those with their SHA-256 too, and updates the `wsml-bin` AUR package (`packaging/aur/`).
 
+Betas are built by the same workflow, started by hand on the `dev` branch (Actions → Release → Run workflow). Each is a GitHub pre-release named after the version on `dev` and numbered up per version (`v0.4.0-beta.1`, `v0.4.0-beta.2`, …), with the AppImage, `.rpm` and `.deb` attached. A beta is never the latest release and never reaches the AUR; `dnf` and `apt` treat it as older than the release of the same version.
+
 ### Running the AppImage
 
 ```bash

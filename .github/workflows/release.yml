@@ -1,14 +1,28 @@
 name: Release
 
+run-name: ${{ inputs.description || github.event.head_commit.message || 'Release' }}
+
 # Pushing a tag like v0.3.0 builds the AppImage, publishes a GitHub release with it, adds the
 # .rpm and .deb built from that AppImage, and (when the AUR_SSH_PRIVATE_KEY secret is set)
 # updates the wsml-bin AUR package.
-# Running it by hand only builds the AppImage and the packages (version 0.0.0) and keeps them
-# as workflow artifacts.
+#
+# dev -> only by hand (Actions -> Release -> Run workflow, branch dev). A beta pre-release,
+#        tag v<version>-beta.<n>, <version> from CMakeLists.txt and <n> counting up per version
+#        (v0.4.0-beta.1, .2, ...). Published at once with the AppImage, .rpm and .deb attached,
+#        never "latest", and never sent to the AUR. The app shows the beta number. Stops once
+#        v<version> is tagged, until the version on dev is raised.
+#
+# Run by hand on any other branch, it only builds the AppImage and the packages (version
+# 0.0.0) and keeps them as workflow artifacts.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      description:
+        description: Title shown in the Actions run list (optional)
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -17,11 +31,50 @@ concurrency:
   group: release-${{ github.ref }}
 
 jobs:
+  # What this run releases. A tag push: that tag. A manual run on dev: the next beta. Anything
+  # else: nothing (tag stays empty).
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.pick.outputs.tag }}
+      label: ${{ steps.pick.outputs.label }}
+      package: ${{ steps.pick.outputs.package }}
+      beta: ${{ steps.pick.outputs.beta }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: pick
+        run: |
+          tag="" label="" package=0.0.0 beta=false
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="$GITHUB_REF_NAME" label="${GITHUB_REF_NAME#v}" package="${GITHUB_REF_NAME#v}"
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == refs/heads/dev ]]; then
+            version="$(bash packaging/ci/version.sh)"
+            # A beta of a version that is already released would carry the old number.
+            if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+              echo "::error::v$version is already released; raise the version in CMakeLists.txt and the three places packaging/ci/version.sh lists, on dev, first"
+              exit 1
+            fi
+            # One above the highest beta of this version already tagged.
+            last="$(git ls-remote --tags origin "refs/tags/v$version-beta.*" \
+              | sed -n 's|.*-beta\.\([0-9]*\)$|\1|p' | sort -n | tail -1)"
+            n=$(( ${last:-0} + 1 ))
+            tag="v$version-beta.$n" label="$version-beta.$n" package="$version~beta.$n" beta=true
+          fi
+          echo "Release: ${tag:-none (build only)}"
+          { echo "tag=$tag"; echo "label=$label"; echo "package=$package"; echo "beta=$beta"; } >> "$GITHUB_OUTPUT"
+
   appimage:
+    needs: version
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
+
+      # Only in this checkout: the AppImage reports v0.4.0-beta.2 instead of v0.4.0.
+      - name: Put the beta number into the program
+        if: needs.version.outputs.beta == 'true'
+        run: bash packaging/ci/version.sh stamp "${{ needs.version.outputs.label }}"
 
       - name: Free disk space for the QEMU and reims-vgpu builds
         run: |
@@ -56,8 +109,27 @@ jobs:
               --title "WSML ${GITHUB_REF_NAME#v}" --notes-file notes.md
           fi
 
+      # Published at once, as a pre-release: GitHub never shows it as "latest". The tag is created
+      # on this commit of dev. A tag made with this token starts no workflow, so the tag push path
+      # above (and the AUR update) does not run for it.
+      - name: Publish the beta pre-release
+        if: needs.version.outputs.beta == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          LABEL: ${{ needs.version.outputs.label }}
+        run: |
+          {
+            echo "Beta build from the dev branch, for testing before it reaches main. Install the AppImage, the .rpm or the .deb; the .sha256 files hold their checksums."
+            echo
+            # What is new in this beta is what CHANGELOG.md lists under [Unreleased].
+            awk '/^## \[Unreleased\]/{f=1; next} /^## \[/{f=0} f' CHANGELOG.md
+          } > notes.md
+          gh release create "$TAG" dist/WSML-x86_64.AppImage dist/WSML-x86_64.AppImage.sha256 \
+            --target "$GITHUB_SHA" --prerelease --title "WSML $LABEL" --notes-file notes.md
+
   packages:
-    needs: appimage
+    needs: [version, appimage]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -69,9 +141,9 @@ jobs:
           path: dist
 
       - name: Build the .rpm and .deb in a Fedora container
+        env:
+          VERSION: ${{ needs.version.outputs.package }}
         run: |
-          VERSION=0.0.0
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="${GITHUB_REF_NAME#v}"; fi
           docker run --rm -v "$PWD:/src:ro" -v "$PWD/dist:/out" fedora:latest \
             bash /src/packaging/ci/build-packages-fedora.sh "$VERSION" /out/WSML-x86_64.AppImage /out
           sudo chown -R "$(id -u):$(id -g)" dist
@@ -87,10 +159,11 @@ jobs:
           retention-days: 14
 
       - name: Attach the packages to the GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: needs.version.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist/*.rpm dist/*.deb dist/WSML-packages.sha256 --clobber
+          TAG: ${{ needs.version.outputs.tag }}
+        run: gh release upload "$TAG" dist/*.rpm dist/*.deb dist/WSML-packages.sha256 --clobber
 
   aur:
     needs: appimage
