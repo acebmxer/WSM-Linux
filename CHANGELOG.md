@@ -28,6 +28,11 @@ versions belong to the original Windows project.
 
 ### Fixed
 
+- Opening WSML right after *Remove macOS support* starts a fresh setup. For
+  about 20 seconds after the removal it showed the removal page again and then
+  stopped working, which looked as if WSML had to be downloaded or reinstalled.
+  The background service now quits as soon as the result has been shown, and
+  a new WSML window waits for it to go before starting a fresh one. Fixes #5.
 - QEMU starts on systems that do not ship OpenSSL 4 (Fedora 44, Ubuntu 26.04,
   Debian unstable). The libraries bundled in the AppImage took priority over
   the system's, so the bundled `libspice-server`, built against OpenSSL 4,

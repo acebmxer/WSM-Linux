@@ -1029,6 +1029,7 @@ int main() {
         std::string state = "idle";   // idle | stopping | removing | done | failed
         std::string step, error, result_json = "null";
         bool removed_anything = false;
+        bool result_served = false;   // a window (or the app starting up) has read the final result
         std::string token;            // one-time, issued with the plan the user reviewed
         std::chrono::steady_clock::time_point token_expiry{};
         wsm::runtime::UninstallOptions opts;
@@ -1116,6 +1117,7 @@ int main() {
                 uninstall_job.step = "Stopping macOS";
                 uninstall_job.error.clear();
                 uninstall_job.result_json = "null";
+                uninstall_job.result_served = false;
                 const auto opts = uninstall_job.opts;
                 ul.unlock();
                 g_uninstalling.store(true);
@@ -1167,15 +1169,25 @@ int main() {
                         uninstall_job.error = r.ok ? "" : "Some items couldn't be removed.";
                         uninstall_job.step = r.ok ? "Done" : "Finished with problems";
                     }
-                    // Leave time for the window to show the result, then exit so nothing re-creates
-                    // WSML's files. Opening the WSML app again sets everything up from scratch.
-                    std::this_thread::sleep_for(std::chrono::seconds(20));
+                    // Exit so nothing re-creates WSML's files; opening the WSML app again starts a
+                    // fresh service and a fresh setup. Stay only until a window has read the result
+                    // (the page draws it from that one reply), or 20 s if no window asks: a window
+                    // opened meanwhile would otherwise get the removal page from a service about to quit.
+                    for (int i = 0; i < 200; ++i) {
+                        {
+                            std::lock_guard<std::mutex> l(uninstall_job.mu);
+                            if (uninstall_job.result_served) break;
+                        }
+                        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(500));  // let that reply go out
                     g_running.store(false);
                 }).detach();
                 resp = http_response(200, "OK", "{\"ok\":true}");
             }
         } else if (is_get && path == "/api/uninstall/status") {
             std::lock_guard<std::mutex> ul(uninstall_job.mu);
+            if (uninstall_job.result_json != "null") uninstall_job.result_served = true;
             resp = http_response(200, "OK",
                 std::string("{\"state\":\"") + uninstall_job.state + "\",\"step\":\"" + json_escape_str(uninstall_job.step) +
                 "\",\"error\":\"" + json_escape_str(uninstall_job.error) + "\",\"removed_anything\":" +

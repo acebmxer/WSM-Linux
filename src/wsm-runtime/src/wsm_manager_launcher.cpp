@@ -37,7 +37,44 @@ bool is_wsmd_listening() {
     return ok;
 }
 
+// Body of GET <path> from the local wsmld, or "" when it can't be read within ~2 s.
+std::string wsmd_get(const char* path) {
+    int s = ::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, IPPROTO_TCP);
+    if (s < 0) return {};
+    timeval tv{2, 0};
+    ::setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    ::setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(17421);
+    ::inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+    std::string out;
+    if (::connect(s, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0) {
+        std::string req = std::string("GET ") + path + " HTTP/1.1\r\nHost: 127.0.0.1:17421\r\nConnection: close\r\n\r\n";
+        if (::send(s, req.data(), req.size(), MSG_NOSIGNAL) == static_cast<ssize_t>(req.size())) {
+            char buf[4096];
+            for (ssize_t n; (n = ::recv(s, buf, sizeof(buf), 0)) > 0;) out.append(buf, static_cast<size_t>(n));
+        }
+    }
+    ::close(s);
+    auto body = out.find("\r\n\r\n");
+    return body == std::string::npos ? std::string() : out.substr(body + 4);
+}
+
+// A wsmld that has just removed macOS support exits on its own (reading its status tells it the
+// result was seen). Reusing it would show the removal page again, so wait for it to go away.
+void wait_out_finished_removal() {
+    std::string st = wsmd_get("/api/uninstall/status");
+    bool finished = st.find("\"state\":\"done\"") != std::string::npos ||
+                    (st.find("\"state\":\"failed\"") != std::string::npos &&
+                     st.find("\"removed_anything\":true") != std::string::npos);
+    if (!finished) return;
+    for (int i = 0; i < 250 && is_wsmd_listening(); ++i)
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+}
+
 void ensure_wsmd_running() {
+    if (is_wsmd_listening()) wait_out_finished_removal();
     if (is_wsmd_listening()) return;
     std::string appimage = wsm::core::env_str("APPIMAGE");
     bool use_appimage = (!appimage.empty() && ::access(appimage.c_str(), X_OK) == 0);
