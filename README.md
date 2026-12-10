@@ -216,3 +216,7 @@ bash packaging/build-appimage.sh
 ## Acknowledgments
 
 WSML builds on the original [WSM](https://github.com/mxhm11cr/WSM) architecture and upstream open-source work from [reims-vgpu](https://github.com/steelbrain/reims-vgpu), [QEMU](https://www.qemu.org/), [OpenCore](https://github.com/acidanthera/OpenCorePkg), and [EDK2](https://github.com/tianocore/edk2). macOS, Safari, Metal, and related marks are trademarks of Apple Inc.; Linux is a registered trademark of Linus Torvalds. WSML is an independent open-source project and is not affiliated with Apple Inc.
+
+## License
+
+WSML is licensed under the [Apache License 2.0](LICENSE), the same license as the original [WSM](https://github.com/mxhm11cr/WSM). See [NOTICE](NOTICE) for attribution. Bundled and downloaded components such as QEMU and reims-vgpu keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [LICENSES/third-party/](LICENSES/third-party/).
