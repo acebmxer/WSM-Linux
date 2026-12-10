@@ -44,9 +44,12 @@ jobs:
       - name: ShellCheck
         run: |
           shellcheck --severity=error \
-            packaging/*.sh packaging/ci/*.sh packaging/aur/*.sh \
+            packaging/*.sh packaging/ci/*.sh packaging/aur/*.sh packaging/appimage/*.sh \
             src/wsm-guest-agent/install-in-guest.sh \
             src/wsm-guest/provision/wsm-offline-setup.sh
+
+      - name: Bundled library fallback
+        run: bash packaging/ci/check-fallback-libs.sh
 
       - name: Manager UI scripts parse
         run: |

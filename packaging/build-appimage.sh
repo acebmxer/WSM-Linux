@@ -39,7 +39,7 @@ echo "[appimage] Staging clean AppDir at $APPDIR..."
 rm -rf "$APPDIR"
 mkdir -p \
     "$APPDIR/usr/bin" \
-    "$APPDIR/usr/lib" \
+    "$APPDIR/usr/lib/wsml-fallback" \
     "$APPDIR/usr/share/wsml/ui" \
     "$APPDIR/usr/share/wsml/guest" \
     "$APPDIR/usr/share/wsml/assets/brand" \
@@ -107,8 +107,10 @@ cp -rf "$ROOT/runtime/reims-ctl/ambrosia/"* "$APPDIR/usr/share/wsml/reims-ctl/am
 cp -rf "$ROOT/runtime/reims-ctl/prebuilt/"* "$APPDIR/usr/share/wsml/reims-ctl/prebuilt/" 2>/dev/null || true
 
 # Bundle self-contained QEMU leaf libraries as fallback (never host GPU/Wayland/GTK/PipeWire/glibc!)
-# bz2 and jpeg are here because their sonames differ between distros (Arch: libbz2.so.1.0, Fedora 45: libbz2.so.1).
-LEAF_REGEX='^lib(bz2|jpeg|capstone|slirp|fdt|rutabaga_gfx_ffi|virglrenderer|gfxstream_backend|aemu-|spice-server|cacard|usbredirparser|iscsi|nfs|vdeplug|brlapi|sndio|leancrypto|uring|aio|daxctl|ndctl|cbor|xdp|bpf|snappy|lzo2|rdmacm|ibverbs)'
+# bz2, jpeg and sasl2 are here because their sonames differ between distros (Arch: libbz2.so.1.0, Fedora 45: libbz2.so.1,
+# Arch: libsasl2.so.3, Debian and Ubuntu: libsasl2.so.2). Each goes in its own directory named after the soname;
+# AppRun puts only the ones the system lacks on LD_LIBRARY_PATH (packaging/appimage/fallback-libs.sh).
+LEAF_REGEX='^lib(bz2|jpeg|sasl2|capstone|slirp|fdt|rutabaga_gfx_ffi|virglrenderer|gfxstream_backend|aemu-|spice-server|cacard|usbredirparser|iscsi|nfs|vdeplug|brlapi|sndio|leancrypto|uring|aio|daxctl|ndctl|cbor|xdp|bpf|snappy|lzo2|rdmacm|ibverbs)'
 QEMU_STAGED="$APPDIR/usr/share/wsml/reims-ctl/qemu/current/bin"
 for qb in qemu-system-x86_64 qemu-system-aarch64 qemu-img; do
     [[ -x "$QEMU_STAGED/$qb" ]] || continue
@@ -116,11 +118,15 @@ for qb in qemu-system-x86_64 qemu-system-aarch64 qemu-img; do
     while read -r soname arrow libpath _; do
         [[ "$arrow" == "=>" && -f "$libpath" ]] || continue
         if [[ "$soname" =~ $LEAF_REGEX ]]; then
-            cp -Lf "$libpath" "$APPDIR/usr/lib/$soname"
-            strip --strip-unneeded "$APPDIR/usr/lib/$soname" 2>/dev/null || true
+            mkdir -p "$APPDIR/usr/lib/wsml-fallback/$soname"
+            cp -Lf "$libpath" "$APPDIR/usr/lib/wsml-fallback/$soname/$soname"
+            strip --strip-unneeded "$APPDIR/usr/lib/wsml-fallback/$soname/$soname" 2>/dev/null || true
         fi
     done < <(ldd "$QEMU_STAGED/$qb")
 done
+
+# AppRun sources this to decide which bundled libraries to use
+cp -f "$ROOT/packaging/appimage/fallback-libs.sh" "$APPDIR/usr/share/wsml/fallback-libs.sh"
 
 # Copy open-source license notices
 [[ -f "$ROOT/LICENSE" ]] && cp -f "$ROOT/LICENSE" "$APPDIR/usr/share/wsml/licenses/WSML-LICENSE"
@@ -165,8 +171,11 @@ APPDIR="${APPDIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)}"
 export APPDIR
 export WSML_BUNDLE_ROOT="$APPDIR/usr/share/wsml"
 export PATH="$APPDIR/usr/bin:$PATH"
-# Append bundled QEMU leaf libs AFTER host /usr/lib so host Vulkan/Wayland/GTK/PipeWire always take priority
-export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$APPDIR/usr/lib"
+# Use a bundled QEMU leaf library only when the system has none of that name: LD_LIBRARY_PATH is searched
+# before the system's directories, so adding all of them would let the bundle override host libraries.
+# shellcheck source=/dev/null
+source "$WSML_BUNDLE_ROOT/fallback-libs.sh"
+wsml_fallback_libs "$APPDIR/usr/lib/wsml-fallback"
 
 case "${1:-}" in
     --cli)

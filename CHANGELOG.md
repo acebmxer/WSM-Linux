@@ -28,6 +28,12 @@ versions belong to the original Windows project.
 
 ### Fixed
 
+- QEMU starts on systems that do not ship OpenSSL 4 (Fedora 44, Ubuntu 26.04,
+  Debian unstable). The libraries bundled in the AppImage took priority over
+  the system's, so the bundled `libspice-server`, built against OpenSSL 4,
+  stopped QEMU with "cannot open shared object file: libssl.so.4". A bundled
+  library is now used only when the system has none of that name. The AppImage
+  also bundles `libsasl2.so.3`, which Debian and Ubuntu name `libsasl2.so.2`. Fixes #3.
 - Setup now says why creating the macOS runtime failed. It showed a generic
   network or disk hint even when the real cause was `qemu-img` failing to load
   `libbz2.so.1.0` on Fedora 45; the last `reims-ctl:` reason is now shown and
