@@ -2,7 +2,7 @@
 // Every path and label is inserted with textContent, never as HTML.
 "use strict";
 
-const U = { opts: { remove_installer: true, remove_shared_folder: false }, token: "", appimage: "", pkg: "" };
+const U = { opts: { remove_installer: true, remove_shared_folder: false }, token: "", appimage: "", pkg: "", pkgRemove: "" };
 const pane = document.getElementById("pane");
 
 async function api(path, opts) {
@@ -84,7 +84,9 @@ async function review() {
   }
   U.token = body.token;
   U.appimage = body.appimage || "";  // shown on the final screen: the one file WSML can't delete itself
-  U.pkg = body.package || "";        // set when a system package (e.g. the AUR's wsml-bin) installed WSML
+  U.pkg = body.package || "";        // set when a system package (the AUR's wsml-bin, the .rpm or the .deb) installed WSML
+  // The package's own remove command (the .rpm and .deb set it); the AUR package only names itself.
+  U.pkgRemove = body.package_remove || (U.pkg ? `sudo pacman -R ${U.pkg}` : "");
   const plan = body.plan;
   const items = [];
 
@@ -202,7 +204,7 @@ function finished(s) {
     items.push(ul);
   }
   let where = "The WSML program itself is still on this computer. Opening it again starts a fresh setup.";
-  if (U.pkg) where = `The WSML program itself is still installed. Remove it with: sudo pacman -R ${U.pkg}. Opening it again starts a fresh setup.`;
+  if (U.pkgRemove) where = `The WSML program itself is still installed. Remove it with: ${U.pkgRemove}. Opening it again starts a fresh setup.`;
   else if (U.appimage) where = `The WSML app itself is still at ${U.appimage}. Delete that file to remove it completely. Opening it again starts a fresh setup.`;
   items.push(el("p", "lede", where));
   const close = el("button", "btn primary", "Close");

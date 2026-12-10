@@ -27,12 +27,14 @@ cmake --build build -j
 
 ## Before opening a pull request
 
-The same checks CI runs. The first needs a container tool (Podman or Docker);
-it builds every target on a clean Arch Linux, the system the release is built
-on, and leaves your tree untouched:
+The same checks CI runs. The first two need a container tool (Podman or Docker).
+The first builds every target on a clean Arch Linux, the system the release is
+built on; the second builds the `.rpm` and `.deb` on Fedora and checks them.
+Neither changes your tree:
 
 ```
 podman run --rm -v "$PWD:/src:ro" archlinux:latest bash /src/packaging/ci/build-check-arch.sh
+podman run --rm -v "$PWD:/src:ro" fedora:latest bash /src/packaging/ci/check-packages-fedora.sh
 shellcheck --severity=error packaging/*.sh packaging/ci/*.sh packaging/aur/*.sh src/wsm-guest-agent/install-in-guest.sh src/wsm-guest/provision/wsm-offline-setup.sh
 for f in src/wsm-manager/*.js; do node --check "$f"; done
 ```

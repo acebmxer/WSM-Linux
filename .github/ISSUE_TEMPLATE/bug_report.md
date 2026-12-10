@@ -34,7 +34,7 @@ assignees: ''
 | Field | Value |
 |-------|-------|
 | WSML version | <!-- e.g. 0.3.1; the first line of `wsml help` --> |
-| Installed from | <!-- AUR (wsml-bin), AppImage, or a source build --> |
+| Installed from | <!-- AUR (wsml-bin), .rpm, .deb, AppImage, or a source build --> |
 | Distro & kernel | <!-- e.g. Arch Linux / Omarchy, output of `uname -r` --> |
 | Compositor | <!-- e.g. Hyprland 0.56.2, KDE Plasma 6, GNOME 49 --> |
 | GPU & driver | <!-- e.g. NVIDIA RTX 5090, driver 575; or AMD RX 7900 XTX, Mesa 26 --> |

@@ -80,9 +80,13 @@ sudo sysctl --system
 ### Installing
 
 - **Arch Linux / Omarchy (AUR):** `yay -S wsml-bin` (or `paru -S wsml-bin`), then run `wsml`. Every `wsml` subcommand below works the same way, for example `wsml doctor`.
-- **Any distribution:** download `WSML-x86_64.AppImage` from the [latest release](https://github.com/akitaonrails/WSM-Linux/releases/latest), then follow the steps below. The AppImage is built on Arch Linux, so it needs an up-to-date distribution (a recent glibc, GTK 3 and WebKitGTK 4.1).
+- **Fedora (`.rpm`):** download `wsml-<version>-1.x86_64.rpm` from the [latest release](https://github.com/akitaonrails/WSM-Linux/releases/latest) and run `sudo dnf install ./wsml-<version>-1.x86_64.rpm`, then run `wsml`. dnf installs the libraries it needs.
+- **Debian and Ubuntu (`.deb`):** download `wsml_<version>-1_amd64.deb` from the same page and run `sudo apt install ./wsml_<version>-1_amd64.deb`, then run `wsml`.
+- **Any distribution:** download `WSML-x86_64.AppImage` from the same page, then follow the steps below. The AppImage is built on Arch Linux, so it needs an up-to-date distribution (a recent glibc, GTK 3 and WebKitGTK 4.1).
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`) whenever a `v*` tag is pushed: the workflow builds the AppImage in a clean Arch container (`packaging/ci/build-appimage-arch.sh`), attaches it with its SHA-256 to the GitHub release, and updates the `wsml-bin` AUR package (`packaging/aur/`).
+The `.rpm` and `.deb` hold the same AppImage, placed at `/opt/wsml` with a `wsml` command, an application menu entry and the icon. They need glibc 2.43 or newer, because the AppImage's QEMU is built against it, and the package manager refuses to install them on anything older: that is Fedora 44 and 45, Ubuntu 26.04 and Debian unstable today, not Fedora 43, Ubuntu 24.04 or Debian 13. Known problem: on Fedora 44, Ubuntu 26.04 and Debian unstable QEMU cannot load a library the AppImage bundles ([#3](https://github.com/acebmxer/WSM-Linux/issues/3)); the libraries resolve on Fedora 45.
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`) whenever a `v*` tag is pushed: the workflow builds the AppImage in a clean Arch container (`packaging/ci/build-appimage-arch.sh`), attaches it with its SHA-256 to the GitHub release, builds the `.rpm` and `.deb` from it (`packaging/build-packages.sh`) and attaches those with their SHA-256 too, and updates the `wsml-bin` AUR package (`packaging/aur/`).
 
 ### Running the AppImage
 
@@ -198,7 +202,7 @@ See [docs/PERFORMANCE.md](docs/PERFORMANCE.md) for detailed architecture and ben
 - [`src/wsm-manager`](src/wsm-manager) — App library and unattended setup wizard UI.
 - [`src/wsm-guest`](src/wsm-guest) — Guest-side macOS Tahoe provisioning, app installation, trim, and APFS free-space shrink scripts.
 - [`tests`](tests) — Linux KVM, Vulkan, Wayland compositor loopback, QMP `AF_UNIX`, Mach-O, `.icns`, and WebDAV test suite (`wsm_core_tests`).
-- [`packaging`](packaging) — Automated upstream `reims-vgpu` + QEMU builder (`build-reims-linux.sh`, pinned to a tested reims-vgpu commit), AppImage bundler (`build-appimage.sh`), the release build run in CI (`ci/build-appimage-arch.sh`), and the `wsml-bin` AUR package (`aur/`).
+- [`packaging`](packaging) — Automated upstream `reims-vgpu` + QEMU builder (`build-reims-linux.sh`, pinned to a tested reims-vgpu commit), AppImage bundler (`build-appimage.sh`), the release build run in CI (`ci/build-appimage-arch.sh`), the `.rpm` and `.deb` builder (`build-packages.sh`, `native/`), and the `wsml-bin` AUR package (`aur/`).
 
 ---
 

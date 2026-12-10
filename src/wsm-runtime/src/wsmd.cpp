@@ -1093,6 +1093,7 @@ int main() {
               << ",\"app_installing\":" << (installer.busy() ? "true" : "false")
               << ",\"appimage\":\"" << json_escape_str(wsm::core::env_str("APPIMAGE")) << "\""
               << ",\"package\":\"" << json_escape_str(wsm::core::env_str("WSML_PACKAGE")) << "\""
+              << ",\"package_remove\":\"" << json_escape_str(wsm::core::env_str("WSML_PACKAGE_REMOVE")) << "\""
               << ",\"plan\":" << wsm::runtime::uninstall_plan_to_json(plan) << "}";
             resp = http_response(200, "OK", o.str());
         } else if (method == "POST" && path == "/api/uninstall/begin") {

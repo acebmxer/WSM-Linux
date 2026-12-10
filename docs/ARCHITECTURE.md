@@ -35,7 +35,7 @@ flowchart TD
 | **Host Drive Share** | Localhost WebDAV (`C:\`, `D:\`) mounted at `~/Windows` | Localhost WebDAV (`~/Linux/Home`, `~/Linux/Shared`, `~/Linux/Mounts`, dot-secret filtered) mounted at `~/Linux` |
 | **Desktop Shortcuts** | Start Menu & Desktop `.lnk` + `HKCU\Software\Classes` | `~/.local/share/applications/wsml.app.<id>.desktop` + Shared MIME-info XML (`wsml-macos.xml`) |
 | **Manager GUI** | Win32 DWM Mica + Edge WebView2 | GTK3 + WebKitGTK (`webkit2gtk-4.1`) with native Wayland URI drag-and-drop & XDG Portal file chooser |
-| **Distribution** | Inno Setup `WSM-Setup.exe` | Self-contained `dist/WSML-x86_64.AppImage` |
+| **Distribution** | Inno Setup `WSM-Setup.exe` | Self-contained `dist/WSML-x86_64.AppImage`; the `.rpm` and `.deb` (`packaging/build-packages.sh`) install that AppImage under `/opt/wsml` |
 
 ---
 

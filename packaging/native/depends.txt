@@ -1,0 +1,93 @@
+# What the .rpm and the .deb depend on, one line per package: "<rpm|deb> <requires|recommends> <package>".
+# packaging/build-packages.sh turns these into Requires:/Recommends: (rpm) and Depends:/Recommends: (deb).
+# Checked by running ldd over every binary in the 0.3.1 AppImage on each supported release (README, Installing).
+# The glibc minimum is in packaging/build-packages.sh.
+
+# Fedora: libraries the AppImage links against (ldd on the AppImage's binaries)
+rpm requires gtk3
+rpm requires webkit2gtk4.1
+rpm requires javascriptcoregtk4.1
+rpm requires libsoup3
+rpm requires pulseaudio-libs
+rpm requires libpng
+rpm requires gdk-pixbuf2
+rpm requires cairo
+rpm requires cairo-gobject
+rpm requires pango
+rpm requires harfbuzz
+rpm requires atk
+rpm requires libX11
+rpm requires libxkbcommon
+rpm requires libwayland-client
+rpm requires libwayland-cursor
+rpm requires vulkan-loader
+rpm requires mesa-libgbm
+rpm requires libepoxy
+rpm requires pixman
+rpm requires pipewire-libs
+rpm requires alsa-lib
+rpm requires libseccomp
+rpm requires libcurl
+rpm requires libusb1
+rpm requires elfutils-libs
+rpm requires spice-server
+rpm requires libslirp
+rpm requires lzo
+rpm requires libfdt
+rpm requires libcacard
+rpm requires libbpf
+# Fedora: programs WSML runs (window streaming signs in over ssh; clipboard sync uses wl-copy and wl-paste)
+rpm requires fuse3
+rpm requires openssh-clients
+rpm requires wl-clipboard
+rpm recommends 7zip
+rpm recommends bsdtar
+rpm recommends zenity
+rpm recommends xdg-utils
+rpm recommends desktop-file-utils
+rpm recommends shared-mime-info
+
+# Debian and Ubuntu (the t64 package names of Debian 13 and Ubuntu 24.04 and later)
+deb requires libgtk-3-0t64
+deb requires libwebkit2gtk-4.1-0
+deb requires libjavascriptcoregtk-4.1-0
+deb requires libsoup-3.0-0
+deb requires libpulse0
+deb requires libpng16-16t64
+deb requires libgdk-pixbuf-2.0-0
+deb requires libcairo2
+deb requires libcairo-gobject2
+deb requires libpango-1.0-0
+deb requires libpangocairo-1.0-0
+deb requires libharfbuzz0b
+deb requires libatk1.0-0t64
+deb requires libx11-6
+deb requires libxkbcommon0
+deb requires libwayland-client0
+deb requires libwayland-cursor0
+deb requires libvulkan1
+deb requires libgbm1
+deb requires libepoxy0
+deb requires libpixman-1-0
+deb requires libpipewire-0.3-0t64
+deb requires libasound2t64
+deb requires libseccomp2
+deb requires libcurl4t64
+deb requires libusb-1.0-0
+deb requires libdw1t64
+deb requires libspice-server1
+deb requires libslirp0
+deb requires liblzo2-2
+deb requires libfdt1
+deb requires libcacard0
+deb requires libbpf1
+# Debian and Ubuntu: programs WSML runs
+deb requires fuse3
+deb requires openssh-client
+deb requires wl-clipboard
+deb recommends 7zip
+deb recommends libarchive-tools
+deb recommends zenity
+deb recommends xdg-utils
+deb recommends desktop-file-utils
+deb recommends shared-mime-info

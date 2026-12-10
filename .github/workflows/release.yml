@@ -1,8 +1,10 @@
 name: Release
 
-# Pushing a tag like v0.3.0 builds the AppImage, publishes a GitHub release with it, and
-# (when the AUR_SSH_PRIVATE_KEY secret is set) updates the wsml-bin AUR package.
-# Running it by hand only builds the AppImage and keeps it as a workflow artifact.
+# Pushing a tag like v0.3.0 builds the AppImage, publishes a GitHub release with it, adds the
+# .rpm and .deb built from that AppImage, and (when the AUR_SSH_PRIVATE_KEY secret is set)
+# updates the wsml-bin AUR package.
+# Running it by hand only builds the AppImage and the packages (version 0.0.0) and keeps them
+# as workflow artifacts.
 on:
   push:
     tags: ["v*"]
@@ -53,6 +55,42 @@ jobs:
             gh release create "$GITHUB_REF_NAME" dist/WSML-x86_64.AppImage dist/WSML-x86_64.AppImage.sha256 \
               --title "WSML ${GITHUB_REF_NAME#v}" --notes-file notes.md
           fi
+
+  packages:
+    needs: appimage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: WSML-x86_64.AppImage
+          path: dist
+
+      - name: Build the .rpm and .deb in a Fedora container
+        run: |
+          VERSION=0.0.0
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="${GITHUB_REF_NAME#v}"; fi
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/dist:/out" fedora:latest \
+            bash /src/packaging/ci/build-packages-fedora.sh "$VERSION" /out/WSML-x86_64.AppImage /out
+          sudo chown -R "$(id -u):$(id -g)" dist
+          cd dist && sha256sum ./*.rpm ./*.deb > WSML-packages.sha256 && cat WSML-packages.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WSML-packages
+          path: |
+            dist/*.rpm
+            dist/*.deb
+            dist/WSML-packages.sha256
+          retention-days: 14
+
+      - name: Attach the packages to the GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/*.rpm dist/*.deb dist/WSML-packages.sha256 --clobber
 
   aur:
     needs: appimage

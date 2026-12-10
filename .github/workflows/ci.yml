@@ -20,6 +20,18 @@ jobs:
       - name: Build all targets in an Arch Linux container
         run: docker run --rm -v "$PWD:/src:ro" archlinux:latest bash /src/packaging/ci/build-check-arch.sh
 
+  packages:
+    name: .rpm and .deb (Fedora)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Builds both packages around a stand-in file and checks their contents and dependencies. The
+      # real AppImage is only built by the release workflow, so the packages are not installed here.
+      - name: Build and check the packages in a Fedora container
+        run: docker run --rm -v "$PWD:/src:ro" fedora:latest bash /src/packaging/ci/check-packages-fedora.sh
+
   scripts:
     name: Shell scripts and manager UI
     runs-on: ubuntu-24.04

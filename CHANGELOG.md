@@ -13,6 +13,15 @@ versions belong to the original Windows project.
 
 ### Added
 
+- `.rpm` and `.deb` packages: each release also attaches `wsml-<version>-1.x86_64.rpm`
+  and `wsml_<version>-1_amd64.deb`, so Fedora and Debian/Ubuntu can install WSML
+  with `dnf install` or `apt install`. Each holds the release AppImage at
+  `/opt/wsml`, plus a `wsml` command, an application menu entry, the icon, and
+  the licence and notice files, and declares the system libraries WSML uses as
+  dependencies. They refuse to install on a system with glibc older than 2.43,
+  which the AppImage's QEMU needs. When WSML was installed from a package,
+  *Remove macOS support* now ends with that package manager's remove command
+  (`sudo dnf remove wsml`, `sudo apt remove wsml`) instead of always showing `pacman`. Fixes #2.
 - The README has a License section: Apache License 2.0, with pointers to
   `NOTICE`, `THIRD_PARTY_NOTICES.md` and `LICENSES/third-party/` for the
   bundled components.

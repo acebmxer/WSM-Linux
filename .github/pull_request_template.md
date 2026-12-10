@@ -8,7 +8,7 @@
 
 - [ ] Bug fix
 - [ ] New feature or enhancement
-- [ ] Packaging / release (AppImage, AUR)
+- [ ] Packaging / release (AppImage, AUR, rpm, deb)
 - [ ] Documentation
 - [ ] Other: <!-- describe -->
 
